@@ -18,32 +18,31 @@ from sklearn.metrics import confusion_matrix, precision_score, recall_score
 
 from src.charts import build_confusion_matrix_chart
 from src.data_loader import FEATURE_COLUMNS, TARGET_COLUMN, load_or_fetch_dataset
+from src.services import get_cached_metrics, get_cached_model, get_held_out_test_split
 from src.styles import render_info_banner, render_kpi_card, render_mock_banner
-from src.train import load_champion_model, load_model_metrics
 
 
 def render_policy_simulator_page() -> None:
-    """Render interactive credit decision threshold simulator."""
-    artifacts = load_model_metrics()
+    """Render interactive credit decision threshold simulator on held-out test data."""
+    artifacts = get_cached_metrics()
     if not artifacts:
-        render_mock_banner("Models Not Trained", "Train models first in Model Management.")
+        render_mock_banner("Models Not Trained", "Train models first in ML Intelligence.")
         return
 
-    pipe = load_champion_model()
+    pipe = get_cached_model()
     if pipe is None:
         render_mock_banner("Artifact Missing", "Champion model pipeline not found.")
         return
 
     render_info_banner(
         "Credit Policy & Decision Threshold Simulator",
-        "Calibrate operational lending thresholds. Balances credit approval volumes against default loss exposure.",
+        "Calibrate operational lending thresholds on the exact 6,000 held-out test accounts (zero training leakage).",
         icon_name="Gauge",
     )
 
-    df, _ = load_or_fetch_dataset()
-    test_sample = df.sample(min(len(df), 3000), random_state=42)
-    X = test_sample[FEATURE_COLUMNS]
-    y_true = test_sample[TARGET_COLUMN].to_numpy()
+    X_test, y_test = get_held_out_test_split()
+    X = X_test[FEATURE_COLUMNS]
+    y_true = y_test.to_numpy(dtype=int)
 
     # Model predicted probabilities
     y_probs = pipe.predict_proba(X)[:, 1]

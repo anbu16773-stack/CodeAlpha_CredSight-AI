@@ -1,40 +1,29 @@
-"""Main Streamlit entrypoint for CredSight AI – Financial Analytics Platform.
+"""CredSight AI — Institutional Credit Scoring & Risk Intelligence Platform.
 
-Includes:
-0. Project Introduction (Executive Landing Page & Platform Blueprint)
-1. Overview (Real UCI Dataset Snapshot & Macro KPIs)
-2. Dataset Explorer (Profiling, Filtering, Grid & Data Dictionary)
-3. Credit Risk Prediction (Real-Time Underwriting & Explainable AI with SHAP)
-4. What-If Simulator (Interactive Scenario & Financial Sensitivity Testing)
-5. Batch Prediction (Bulk Portfolio Scoring, Validation & CSV Export)
-6. Model Comparison Arena (Leaderboard, Multi-Classifier ROC/PR Curves)
-7. Model Management (Training, Serialization, Registry & Fairness Toggle)
-8. Data Quality Center (Outliers, Missingness & 0-100 Health Score)
-9. Fairness Analysis (Responsible AI Subgroup Error Auditing across Demographics)
-10. Model Monitoring (Population Stability Index / PSI & KS Drift Detection)
-11. Credit Policy Simulator (Operational Threshold Trade-offs & Confusion Shifts)
-12. Prediction History (Searchable Local SQLite Audit Log)
-13. AI Data Analyst (Local Deterministic Conversational Assistant)
-14. Reports & Governance (Executive Governance PDF & CSV Exports)
-15. Settings (Application Configuration, Dataset Architecture & Disclaimers)
+Redesigned v3 architecture featuring a clean, grouped sidebar navigating to 7 cohesive modules:
+1. Home (Executive SaaS Landing Page backed by live dataset & model telemetry)
+2. Credit Assessment (Single Applicant Underwriting, Embedded XAI & Batch Portfolio Scoring)
+3. Analytics Dashboard (Portfolio Risk Distributions, Limit/Debt Profiles & Segment Comparisons)
+4. ML Intelligence (4-Classifier Leaderboard, Curves, Calibration & Training Registry)
+5. Data Explorer (Schema & Missingness Audit, Correlations, Interactive Distributions & Data Grid)
+6. Explainable AI (Global SHAP/Permutation Importance & Individual Additive Breakdown)
+7. Tools & Governance (What-If, Policy Simulator, Fairness Audit, Data Quality, Drift, History, AI Analyst, Reports & Settings)
 """
 
 from __future__ import annotations
 
 import streamlit as st
 
-from src.data_loader import load_or_fetch_dataset, load_saved_metadata
 from src.icons import get_icon_svg
 from src.predict import is_model_trained
+from src.services import get_cached_metadata, get_cached_metrics, get_champion_row
 from src.styles import inject_custom_css, render_page_header
-from src.train import load_model_metrics
 from src.views.ai_analyst import render_ai_analyst_page
-from src.views.batch_prediction import render_batch_prediction_page
 from src.views.data_quality import render_data_quality_page
 from src.views.dataset_explorer import render_dataset_explorer_page
+from src.views.explainability_view import render_explainability_page
 from src.views.fairness_analysis import render_fairness_analysis_page
 from src.views.landing_page import render_landing_page
-from src.views.model_management import render_model_management_page
 from src.views.model_monitoring import render_model_monitoring_page
 from src.views.model_performance import render_model_analytics_page
 from src.views.overview import render_overview_page
@@ -45,34 +34,78 @@ from src.views.reports import render_reports_page
 from src.views.settings import render_settings_page
 from src.views.what_if_simulator import render_what_if_simulator_page
 
-# Master navigation items list
-NAV_SECTIONS: list[dict[str, str]] = [
-    {"name": "Project Introduction", "icon": "ShieldCheck", "subtitle": "Executive Overview, Workflow Architecture & Model Foundations"},
-    {"name": "Overview", "icon": "LayoutDashboard", "subtitle": "Portfolio Snapshot & Macro KPIs (UCI Credit Card Clients)"},
-    {"name": "Dataset Explorer", "icon": "Users", "subtitle": "Interactive Dataset Profiling, Variable Dictionary & Filterable Grid"},
-    {"name": "Credit Risk Prediction", "icon": "ShieldCheck", "subtitle": "Underwriting Simulator, FICO Proxy & Explainable AI (SHAP)"},
-    {"name": "What-If Simulator", "icon": "RefreshCw", "subtitle": "Interactive Scenario Analysis & Financial Variable Sensitivity"},
-    {"name": "Batch Prediction", "icon": "Upload", "subtitle": "Bulk Portfolio Risk Scoring, Validation & CSV Export"},
-    {"name": "Model Comparison Arena", "icon": "ChartNoAxesCombined", "subtitle": "Leaderboard, Multi-Classifier ROC/PR Curves & Trade-offs"},
-    {"name": "Model Management", "icon": "Cpu", "subtitle": "Train, Retrain, Inspect Persisted Pipelines & Fairness Toggle"},
-    {"name": "Data Quality Center", "icon": "Activity", "subtitle": "Missingness, Duplicate Audit, Outliers & Data Health Score"},
-    {"name": "Fairness Analysis", "icon": "ShieldCheck", "subtitle": "Responsible AI Audit Across Gender, Education & Age Subgroups"},
-    {"name": "Model Monitoring", "icon": "Gauge", "subtitle": "Population Stability Index (PSI) & Dataset Drift Center"},
-    {"name": "Credit Policy Simulator", "icon": "Settings", "subtitle": "Calibrate Operational Lending Thresholds & Confusion Shift"},
-    {"name": "Prediction History", "icon": "FileText", "subtitle": "Searchable Local SQLite Audit Log of Scored Applicants"},
-    {"name": "AI Data Analyst", "icon": "UsersRound", "subtitle": "Local Data-Aware Conversational Intelligence Assistant"},
-    {"name": "Reports & Governance", "icon": "FileText", "subtitle": "Executive Governance Reporting with Formal PDF & CSV Exports"},
-    {"name": "Settings", "icon": "Settings", "subtitle": "Application Configuration, Dataset Architecture & Governance Disclosures"},
+# Grouped sidebar navigation definition
+NAV_GROUPS: list[tuple[str, list[dict[str, str]]]] = [
+    (
+        "Platform",
+        [
+            {"name": "Home", "icon": "Compass", "subtitle": "Executive Overview & Live Model Telemetry"},
+            {"name": "Credit Assessment", "icon": "ShieldCheck", "subtitle": "Individual Risk Scoring, Batch CSV Underwriting & Local Explanation"},
+            {"name": "Analytics Dashboard", "icon": "BarChart3", "subtitle": "Portfolio Risk Signals, Financial Profiles & Outcome Trends"},
+        ],
+    ),
+    (
+        "Intelligence",
+        [
+            {"name": "ML Intelligence", "icon": "Cpu", "subtitle": "Model Benchmarks, ROC/PR Curves, Calibration & Training Registry"},
+            {"name": "Data Explorer", "icon": "Database", "subtitle": "Dataset Overview, Missingness, Correlations, Distributions & Dictionary"},
+            {"name": "Explainable AI", "icon": "Eye", "subtitle": "Global Feature Importance, SHAP Attribution & Individual Factor Breakdown"},
+        ],
+    ),
+    (
+        "Governance",
+        [
+            {"name": "Tools & Governance", "icon": "Sliders", "subtitle": "Simulators, Fairness Audit, Drift Monitoring, History, Reports & Disclosures"},
+        ],
+    ),
 ]
 
-NAV_NAMES = [s["name"] for s in NAV_SECTIONS]
-ICON_MAP = {s["name"]: s["icon"] for s in NAV_SECTIONS}
-SUBTITLE_MAP = {s["name"]: s["subtitle"] for s in NAV_SECTIONS}
+PAGE_META: dict[str, dict[str, str]] = {
+    item["name"]: item for _, items in NAV_GROUPS for item in items
+}
+
+
+def _set_nav(page_name: str) -> None:
+    st.session_state["credsight_nav"] = page_name
+
+
+def _render_tools_governance_hub() -> None:
+    """Consolidated tabbed hub preserving every advanced CredSight AI capability."""
+    tab_names = [
+        "What-If Simulator",
+        "Policy Simulator",
+        "Fairness Audit",
+        "Data Quality",
+        "Drift Monitoring",
+        "Prediction History",
+        "AI Data Analyst",
+        "Reports & Exports",
+        "About & Governance",
+    ]
+    tabs = st.tabs(tab_names)
+    with tabs[0]:
+        render_what_if_simulator_page()
+    with tabs[1]:
+        render_policy_simulator_page()
+    with tabs[2]:
+        render_fairness_analysis_page()
+    with tabs[3]:
+        render_data_quality_page()
+    with tabs[4]:
+        render_model_monitoring_page()
+    with tabs[5]:
+        render_prediction_history_page()
+    with tabs[6]:
+        render_ai_analyst_page()
+    with tabs[7]:
+        render_reports_page()
+    with tabs[8]:
+        render_settings_page()
 
 
 def main() -> None:
     st.set_page_config(
-        page_title="CredSight AI — Credit Scoring & Risk Analysis",
+        page_title="CredSight AI — Credit Risk Intelligence",
         page_icon="🛡️",
         layout="wide",
         initial_sidebar_state="expanded",
@@ -80,116 +113,114 @@ def main() -> None:
 
     inject_custom_css()
 
-    model_trained = is_model_trained()
-    artifacts = load_model_metrics()
-    meta = load_saved_metadata()
+    if "credsight_nav" not in st.session_state:
+        st.session_state["credsight_nav"] = "Home"
 
-    # Default to Project Introduction if no selection is made yet
-    if "credsight_master_nav" not in st.session_state:
-        st.session_state["credsight_master_nav"] = "Project Introduction"
+    active_page = st.session_state["credsight_nav"]
+    model_trained = is_model_trained()
+    artifacts = get_cached_metrics()
+    champ_row = get_champion_row(artifacts)
+    meta = get_cached_metadata() or {}
 
     with st.sidebar:
-        # Platform Branding
+        # Brand header
         st.markdown(
             f"""
-            <div class="sidebar-brand">
-                <div class="sidebar-brand-icon">
-                    {get_icon_svg("ShieldCheck", size=20, color="#FFFFFF")}
+            <div class="cs-brand">
+                <div class="cs-brand-mark">
+                    {get_icon_svg("ShieldCheck", size=18, color="#10B981")}
                 </div>
-                <div class="sidebar-brand-text">
-                    <h2>CredSight AI</h2>
-                    <p>Credit Risk Intelligence Platform</p>
+                <div>
+                    <div class="cs-brand-name">CredSight AI</div>
+                    <div class="cs-brand-tag">Credit Risk Platform</div>
                 </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-        selected_page = st.radio(
-            "Navigation Menu",
-            options=NAV_NAMES,
-            key="credsight_master_nav",
-        )
+        # Grouped navigation buttons
+        for group_label, items in NAV_GROUPS:
+            st.markdown(f'<div class="cs-nav-group-label">{group_label}</div>', unsafe_allow_html=True)
+            for item in items:
+                is_active = active_page == item["name"]
+                st.button(
+                    item["name"],
+                    key=f"nav_btn_{item['name']}",
+                    type="primary" if is_active else "secondary",
+                    on_click=_set_nav,
+                    args=(item["name"],),
+                    width="stretch",
+                )
 
-        st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
-
-        # Operational status card
+        # Compact live system telemetry card
         if model_trained and artifacts:
-            champ = artifacts.get("champion_model", "Gradient Boosting")
+            champ_name = artifacts.get("champion_model", "Gradient Boosting")
+            auc_str = f"{champ_row['ROC-AUC']:.3f}" if champ_row else "N/A"
+            total_rec = meta.get("total_records", 30000)
             st.markdown(
                 f"""
-                <div class="sidebar-status-card">
-                    <div style="display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.35rem; color: #10B981;">
-                        {get_icon_svg("CheckCircle", size=14, color="#10B981")}
-                        <strong style="color: #F3F4F6;">Active ML Pipeline</strong>
+                <div class="cs-sidebar-status">
+                    <div style="display: flex; align-items: center; font-weight: 600; color: #E5E9F0; margin-bottom: 0.4rem;">
+                        <span class="cs-sidebar-dot"></span>
+                        <span>Pipelines Ready</span>
                     </div>
-                    <div>Champion: <span style="color: #10B981; font-weight: 600;">{champ}</span></div>
-                    <div>UCI Dataset: 30,000 Records</div>
-                    <div>Fairness: {'Demographics Excluded' if artifacts.get('demographics_excluded') else 'Standard'}</div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.73rem;">
+                        <span>Champion</span>
+                        <span style="color: #34D399; font-weight: 600;">{champ_name}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.73rem; margin-top: 0.15rem;">
+                        <span>ROC-AUC</span>
+                        <span class="cs-mono" style="color: #E5E9F0;">{auc_str}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.73rem; margin-top: 0.15rem;">
+                        <span>Dataset</span>
+                        <span class="cs-mono" style="color: #C0C8D4;">{total_rec:,} rows</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.73rem; margin-top: 0.15rem;">
+                        <span>Fairness Mode</span>
+                        <span style="color: #C0C8D4;">{'Demo-Free' if artifacts.get('demographics_excluded') else 'Standard'}</span>
+                    </div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
         else:
             st.markdown(
-                f"""
-                <div class="sidebar-status-card">
-                    <div style="display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.35rem; color: #F59E0B;">
-                        {get_icon_svg("AlertCircle", size=14, color="#F59E0B")}
-                        <strong style="color: #F3F4F6;">Dataset Loaded</strong>
-                    </div>
-                    <div>UCI Dataset connected.</div>
-                    <div style="margin-top: 0.35rem;">Go to <strong>Model Management</strong> to train models.</div>
+                """
+                <div class="cs-sidebar-status">
+                    <div style="font-weight: 600; color: #FBBF24; margin-bottom: 0.3rem;">Training Needed</div>
+                    <div style="font-size: 0.73rem;">Open <strong>ML Intelligence</strong> &rarr; Training &amp; Registry to train models.</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
 
-    # Route page content
-    if selected_page == "Project Introduction":
+    # Page Routing
+    if active_page == "Home":
         render_landing_page()
     else:
-        active_icon = ICON_MAP.get(selected_page, "LayoutDashboard")
-        active_subtitle = SUBTITLE_MAP.get(selected_page, "Credit Risk Assessment")
-
+        meta_page = PAGE_META.get(active_page, {"icon": "LayoutDashboard", "subtitle": "Credit Risk Analytics"})
         render_page_header(
-            title="CredSight AI — Credit Scoring & Risk Analysis",
-            subtitle=active_subtitle,
-            icon_name=active_icon,
+            title=active_page,
+            subtitle=meta_page["subtitle"],
+            icon_name=meta_page["icon"],
             is_live=model_trained,
-            badge_text="Active ML • UCI ID 350" if model_trained else "Dataset Connected",
+            badge_text="Live Pipeline · UCI ID 350" if model_trained else "Dataset Connected",
         )
 
-        if selected_page == "Overview":
-            render_overview_page()
-        elif selected_page == "Dataset Explorer":
-            render_dataset_explorer_page()
-        elif selected_page == "Credit Risk Prediction":
+        if active_page == "Credit Assessment":
             render_prediction_page()
-        elif selected_page == "What-If Simulator":
-            render_what_if_simulator_page()
-        elif selected_page == "Batch Prediction":
-            render_batch_prediction_page()
-        elif selected_page == "Model Comparison Arena":
+        elif active_page == "Analytics Dashboard":
+            render_overview_page()
+        elif active_page == "ML Intelligence":
             render_model_analytics_page()
-        elif selected_page == "Model Management":
-            render_model_management_page()
-        elif selected_page == "Data Quality Center":
-            render_data_quality_page()
-        elif selected_page == "Fairness Analysis":
-            render_fairness_analysis_page()
-        elif selected_page == "Model Monitoring":
-            render_model_monitoring_page()
-        elif selected_page == "Credit Policy Simulator":
-            render_policy_simulator_page()
-        elif selected_page == "Prediction History":
-            render_prediction_history_page()
-        elif selected_page == "AI Data Analyst":
-            render_ai_analyst_page()
-        elif selected_page == "Reports & Governance":
-            render_reports_page()
-        elif selected_page == "Settings":
-            render_settings_page()
+        elif active_page == "Data Explorer":
+            render_dataset_explorer_page()
+        elif active_page == "Explainable AI":
+            render_explainability_page()
+        elif active_page == "Tools & Governance":
+            _render_tools_governance_hub()
 
 
 if __name__ == "__main__":

@@ -138,12 +138,12 @@ DATA_DICTIONARY: dict[str, dict[str, str]] = {
     },
     "education": {
         "label": "Education Level",
-        "description": "1 = Graduate school, 2 = University, 3 = High school, 4 = Others/Unknown.",
+        "description": "1 = Graduate school, 2 = University, 3 = High school, 4 = Others (dataset also contains undocumented codes 0, 5, 6).",
         "type": "Categorical",
     },
     "marriage": {
         "label": "Marital Status",
-        "description": "1 = Married, 2 = Single, 3 = Others/Divorced.",
+        "description": "1 = Married, 2 = Single, 3 = Others/Divorced (dataset also contains undocumented code 0).",
         "type": "Categorical",
     },
     "age": {
@@ -153,7 +153,7 @@ DATA_DICTIONARY: dict[str, dict[str, str]] = {
     },
     "pay_1": {
         "label": "Repayment Status Sep",
-        "description": "Repayment status in September (-2=No consumption, -1=Paid in full, 0=Revolving credit, 1=1 mo delay, 2=2 mo delay...)",
+        "description": "Repayment status in September (-2 = No consumption, -1 = Paid in full, 0 = Revolving credit, 1–8 = Payment delay for 1–8 months).",
         "type": "Ordinal / Status",
     },
     "pay_2": {
@@ -260,9 +260,9 @@ def standardize_columns(df: pd.DataFrame) -> pd.DataFrame:
     cleaned = df.copy()
 
     # Drop ID if present
-    for id_col in ["ID", "id", "Id"]:
-        if id_col in cleaned.columns:
-            cleaned.drop(columns=[id_col], inplace=True)
+    drop_cols = [id_col for id_col in ["ID", "id", "Id"] if id_col in cleaned.columns]
+    if drop_cols:
+        cleaned = cleaned.drop(columns=drop_cols)
 
     # Rename according to mapping
     rename_dict = {}
@@ -275,7 +275,7 @@ def standardize_columns(df: pd.DataFrame) -> pd.DataFrame:
         elif "default" in norm.lower():
             rename_dict[col] = "default"
 
-    cleaned.rename(columns=rename_dict, inplace=True)
+    cleaned = cleaned.rename(columns=rename_dict)
     return cleaned
 
 

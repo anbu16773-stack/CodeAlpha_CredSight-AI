@@ -54,7 +54,9 @@ def answer_query(query: str, meta: dict, artifacts: dict) -> str:
         resp += "| Model | Accuracy | Precision | Recall | F1-Score | ROC-AUC |\n| :--- | :---: | :---: | :---: | :---: | :---: |\n"
         for r in rows:
             resp += f"| {r['Model']} | {r['Accuracy']:.3f} | {r['Precision']:.3f} | {r['Recall']:.3f} | {r['F1-Score']:.3f} | {r['ROC-AUC']:.3f} |\n"
-        resp += f"\n**Selection Rationale**: {champ} achieves the highest discriminative power (ROC-AUC {rows[0]['ROC-AUC']:.3f}) and balanced error distribution on the 6,000 held-out test accounts."
+        champ_row = next((r for r in rows if r["Model"] == champ), rows[0] if rows else None)
+        champ_auc_str = f"{champ_row['ROC-AUC']:.3f}" if champ_row else "N/A"
+        resp += f"\n**Selection Rationale**: {champ} achieves the highest discriminative power (ROC-AUC {champ_auc_str}) on the 6,000 held-out test accounts."
         return resp
 
     # Dataset summary

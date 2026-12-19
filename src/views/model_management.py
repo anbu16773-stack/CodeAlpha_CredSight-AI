@@ -10,6 +10,7 @@ import pandas as pd
 import streamlit as st
 
 from src.data_loader import DEFAULT_CSV_PATH, load_saved_metadata
+from src.services import clear_all_caches
 from src.styles import render_info_banner
 from src.train import (
     BEST_MODEL_PATH,
@@ -76,6 +77,7 @@ def render_model_management_page() -> None:
                         exclude_demographics=exclude_demo,
                         progress_callback=update_progress,
                     )
+                    clear_all_caches()
                     st.success(f"Models successfully trained! Best model: {new_artifacts['champion_model']}")
                     st.rerun()
                 except Exception as e:
@@ -97,7 +99,7 @@ def render_model_management_page() -> None:
                 st.markdown(
                     f"""
                     <div style="font-size: 0.85rem; line-height: 1.6; color: #94A3B8;">
-                        • <strong>Champion Model:</strong> <span style="color: #6366F1; font-weight: 600;">{champ}</span><br/>
+                        • <strong>Champion Model:</strong> <span style="color: #10B981; font-weight: 600;">{champ}</span><br/>
                         • <strong>Model Artifact:</strong> <code>models/best_credit_risk_model.pkl</code><br/>
                         • <strong>Last Trained:</strong> {artifacts.get('timestamp', 'Recent')}<br/>
                         • <strong>Dataset Source:</strong> {artifacts.get('dataset_source', 'UCI Repository')}<br/>

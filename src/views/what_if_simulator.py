@@ -18,6 +18,7 @@ from src.charts import build_risk_gauge_chart
 from src.data_loader import load_or_fetch_dataset
 from src.icons import get_icon_svg
 from src.predict import is_model_trained, predict_single_applicant
+from src.services import get_cached_dataset, get_cached_model
 from src.styles import render_info_banner, render_kpi_card, render_mock_banner
 
 
@@ -33,7 +34,8 @@ def render_what_if_simulator_page() -> None:
         icon_name="RefreshCw",
     )
 
-    df, _ = load_or_fetch_dataset()
+    df, _ = get_cached_dataset()
+    champ_pipe = get_cached_model()
 
     # Client Selection / Preset
     col_preset, col_reset = st.columns([3, 1])
@@ -80,8 +82,8 @@ def render_what_if_simulator_page() -> None:
         sample_row = df.sample(1, random_state=123).iloc[0]
         base_vals = {col: float(sample_row[col]) for col in sample_row.index if col != "default"}
 
-    # Base prediction
-    base_pred = predict_single_applicant(base_vals)
+    # Base prediction (do not spam SQLite audit log on slider reruns)
+    base_pred = predict_single_applicant(base_vals, log_to_history=False, pipeline=champ_pipe)
 
     st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
 
@@ -145,7 +147,7 @@ def render_what_if_simulator_page() -> None:
             sim_vals["bill_amt1"] = new_bill1
             sim_vals["pay_amt1"] = new_pay1
 
-            sim_pred = predict_single_applicant(sim_vals)
+            sim_pred = predict_single_applicant(sim_vals, log_to_history=False, pipeline=champ_pipe)
 
     with col_out:
         with st.container(border=True):

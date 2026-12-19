@@ -89,6 +89,6 @@ def render_settings_page() -> None:
             """,
             unsafe_allow_html=True,
         )
-        st.write("• **Application Version:** CredSight AI v2.0 (Full UCI ML Pipeline Integration)")
-        st.write("• **Tech Stack:** Python 3.14, Streamlit, Scikit-Learn, Plotly, ReportLab, ucimlrepo")
-        st.write("• **Project:** CodeAlpha Machine Learning Internship Submission")
+        st.write("• **Application Version:** CredSight AI v3.0 (Redesigned Fintech UI + Exact XAI Engine)")
+        st.write("• **Tech Stack:** Python 3.14, Streamlit, Scikit-Learn, SHAP, Plotly, ReportLab, ucimlrepo")
+        st.write("• **Dataset:** UCI Default of Credit Card Clients (ID: 350, 30,000 rows, 23 raw + 10 engineered features)")

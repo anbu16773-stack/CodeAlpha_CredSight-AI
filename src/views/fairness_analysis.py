@@ -20,32 +20,32 @@ from sklearn.metrics import accuracy_score, confusion_matrix, precision_score, r
 
 from src.charts import _apply_clean_layout
 from src.data_loader import FEATURE_COLUMNS, TARGET_COLUMN, load_or_fetch_dataset
+from src.services import get_cached_metrics, get_cached_model, get_held_out_test_split
 from src.styles import render_info_banner, render_kpi_card, render_mock_banner
-from src.train import load_champion_model, load_model_metrics
 
 
 def render_fairness_analysis_page() -> None:
-    """Render the demographic fairness and Responsible AI audit view."""
-    artifacts = load_model_metrics()
+    """Render the demographic fairness and Responsible AI audit view on held-out test data."""
+    artifacts = get_cached_metrics()
     if not artifacts:
         render_mock_banner("Models Not Trained", "Train models first to audit fairness metrics.")
         return
 
-    pipe = load_champion_model()
+    pipe = get_cached_model()
     if pipe is None:
         render_mock_banner("Artifact Missing", "Champion model pipeline not found.")
         return
 
     render_info_banner(
         "Responsible AI & Demographic Fairness Audit",
-        "Empirical auditing of classifier error rates and prediction distributions across gender, education, and age demographics.",
+        "Auditing classifier error rates on the exact 6,000 held-out test accounts (zero training leakage) across gender, education, and age.",
         icon_name="ShieldCheck",
     )
 
-    df, _ = load_or_fetch_dataset()
-    test_sample = df.sample(min(len(df), 4000), random_state=42).copy()
+    X_test, y_test = get_held_out_test_split()
+    test_sample = X_test.copy()
     X = test_sample[FEATURE_COLUMNS]
-    y_true = test_sample[TARGET_COLUMN].to_numpy()
+    y_true = y_test.to_numpy(dtype=int)
 
     # Predictions
     y_probs = pipe.predict_proba(X)[:, 1]
